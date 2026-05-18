@@ -106,7 +106,8 @@ function createProjectActionCard() {
   actionButton.className = 'project-action-card';
   actionButton.innerHTML = `
     <div>
-      <div class="empty-graphic">📁</div>
+      
+
       <h3>Ver todos os meus projetos</h3>
       <p>Clique aqui para abrir a lista completa e navegar pelos projetos de forma organizada.</p>
       <span class="action-label">Abrir projetos</span>
@@ -167,17 +168,28 @@ function openProjectOverlay() {
   const overlay = document.createElement('div');
   overlay.className = 'project-modal-overlay';
   overlay.innerHTML = `
-    <div class="project-modal-content">
-      <button type="button" class="project-modal-close" aria-label="Fechar">×</button>
-      <div class="project-modal-list"></div>
+      <div class="project-modal-content">
+      <div class="project-modal-headerbar">
+        <button type="button" class="project-modal-close" aria-label="Fechar">×</button>
+      </div>
+
+
+      <div class="project-modal-list" aria-label="Lista de projetos"></div>
+
     </div>
   `;
 
+
+
   const closeButton = overlay.querySelector('.project-modal-close');
-  closeButton.addEventListener('click', () => {
+
+  function closeOverlay() {
+
     document.body.removeChild(overlay);
     document.body.style.overflow = '';
-  });
+  }
+
+  closeButton.addEventListener('click', closeOverlay);
 
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) {
@@ -187,12 +199,15 @@ function openProjectOverlay() {
   });
 
   const list = overlay.querySelector('.project-modal-list');
+  list.innerHTML = '';
+
   projects.forEach((projeto) => {
     const card = createModalProjectCard(projeto);
     card.style.animation = 'none';
     card.style.opacity = '1';
     list.appendChild(card);
   });
+
 
   document.body.appendChild(overlay);
   document.body.style.overflow = 'hidden';
@@ -251,23 +266,46 @@ function setupScrollAnimations() {
    EFEITOS INTERATIVOS ADICIONAIS
    ======================================== */
 
-// Smooth scroll com offset para navigation
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-  anchor.addEventListener('click', function (e) {
-    const href = this.getAttribute('href');
-    if (href !== '#' && href !== '#home') {
-      const target = document.querySelector(href);
-      if (target) {
-        e.preventDefault();
-        const headerOffset = 80;
-        const elementPosition = target.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-        
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
-      }
-    }
+// Smooth scroll animado (topbar fixa) para navegação interna
+// - garante rolagem suave para a seção
+// - evita “pular” somente para a âncora
+// - não interfere em links externos (mailto/whatsapp/instagram)
+document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+  anchor.addEventListener('click', (e) => {
+    const href = anchor.getAttribute('href');
+    if (!href || href === '#' || href === '#home') return;
+
+    const target = document.querySelector(href);
+    if (!target) return;
+
+    e.preventDefault();
+
+    const header = document.querySelector('.topbar');
+    const headerOffset = header ? header.getBoundingClientRect().height + 8 : 84;
+
+    const elementPosition = target.getBoundingClientRect().top;
+    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+    // “Igual mouse”: percorre incrementalmente usando rAF (mais parecido com scroll manual)
+    const start = window.pageYOffset;
+    const change = offsetPosition - start;
+    const duration = 650;
+    const startTime = performance.now();
+
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const y = start + change * easeInOutCubic(progress);
+      window.scrollTo(0, y);
+      if (progress < 1) requestAnimationFrame(step);
+    };
+
+    requestAnimationFrame(step);
+
+    // Atualiza a URL sem recarregar a página
+    history.pushState(null, '', href);
   });
 });
+
