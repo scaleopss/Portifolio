@@ -270,6 +270,10 @@ function setupScrollAnimations() {
 // - garante rolagem suave para a seção
 // - evita “pular” somente para a âncora
 // - não interfere em links externos (mailto/whatsapp/instagram)
+// Navegação interna (topbar fixa) sem “scroll animado” manual.
+// Deixa o comportamento seco/instantâneo e evita delays/artefatos.
+// Depois, define o scroll com offset do header usando `scrollIntoView`.
+
 document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
   anchor.addEventListener('click', (e) => {
     const href = anchor.getAttribute('href');
@@ -280,32 +284,16 @@ document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
 
     e.preventDefault();
 
+    // Atualiza a URL sem recarregar a página
+    history.pushState(null, '', href);
+
     const header = document.querySelector('.topbar');
     const headerOffset = header ? header.getBoundingClientRect().height + 8 : 84;
 
-    const elementPosition = target.getBoundingClientRect().top;
-    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-    // “Igual mouse”: percorre incrementalmente usando rAF (mais parecido com scroll manual)
-    const start = window.pageYOffset;
-    const change = offsetPosition - start;
-    const duration = 650;
-    const startTime = performance.now();
-
-    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-    const step = (now) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const y = start + change * easeInOutCubic(progress);
-      window.scrollTo(0, y);
-      if (progress < 1) requestAnimationFrame(step);
-    };
-
-    requestAnimationFrame(step);
-
-    // Atualiza a URL sem recarregar a página
-    history.pushState(null, '', href);
+    const y = target.getBoundingClientRect().top + window.pageYOffset - headerOffset;
+    window.scrollTo({ top: y, behavior: 'auto' });
   });
 });
+
+
 
